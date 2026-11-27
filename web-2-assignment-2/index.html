@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shop | COMP 3512 Assignment 2</title>
+  <link rel="stylesheet" href="assignment2.css">
+</head>
+<body>
+  <!-- Header: identical on every view -->
+  <header class="site-header">
+    <a href="#" class="logo" data-view="home">ShopSpot</a>
+    <nav>
+      <a href="#" data-view="home">Home</a> |
+      <a href="#" data-view="browse">Browse</a> |
+      <a href="#" data-action="open-about">About</a>
+    </nav>
+    <a href="#" class="cart-link" data-view="cart">Cart <span id="cart-count" class="badge">0</span></a>
+  </header>
+
+  <main>
+    <!-- Home view -->
+    <article id="home">
+      <section class="hero">
+        <h1>Everything you need, in one place</h1>
+        <p>Beauty, fragrances, furniture, groceries and more.</p>
+        <button type="button" class="btn" data-view="browse">Shop Now</button>
+      </section>
+      <h2>Featured Products</h2>
+      <section id="featured" class="featured-grid"></section>
+    </article>
+
+    <!-- Browse view -->
+    <article id="browse" hidden>
+      <h1>Browse</h1>
+      <div class="browse-layout">
+        <form id="filter" class="filter-panel" onsubmit="return false">
+          <h2>Departments</h2>
+          <details open>
+            <summary>Name</summary>
+            <input type="text" id="filter-name" placeholder="Search by name">
+          </details>
+          <details open>
+            <summary>Category</summary>
+            <div id="category-list"></div>
+          </details>
+          <details open>
+            <summary>Rating</summary>
+            <div id="rating-list"></div>
+          </details>
+          <details open>
+            <summary>Price</summary>
+            <label>Under $ <input type="number" id="price-under" min="0" step="any"></label>
+            <label>Over $ <input type="number" id="price-over" min="0" step="any"></label>
+          </details>
+        </form>
+        <section id="result">
+          <div class="result-bar">
+            <span><strong>Results:</strong> <span id="result-count">0</span></span>
+            <button type="button" class="btn small" data-action="clear-filters">X Clear All</button>
+            <label class="sort">Sort
+              <select id="sort">
+                <option value="title">Product Name</option>
+                <option value="price">Price</option>
+                <option value="category">Category</option>
+              </select>
+            </label>
+          </div>
+          <div id="result-grid" class="grid"></div>
+        </section>
+      </div>
+    </article>
+
+    <!-- Single Product view -->
+    <article id="single-product" hidden></article>
+
+    <!-- Shopping Cart view -->
+    <article id="cart" hidden>
+      <h1>Shopping Cart</h1>
+      <div class="cart-head"><span>Items</span><span>Price</span><span>Quantity</span><span>Subtotal</span></div>
+      <div id="cart-items"></div>
+      <div class="cart-bottom">
+        <div class="shipping-box">
+          <h2>Shipping</h2>
+          <select id="ship-method" aria-label="Shipping method">
+            <option>Standard</option><option>Express</option><option>Priority</option>
+          </select>
+          <select id="ship-dest" aria-label="Destination">
+            <option value="CA">Canada</option>
+            <option value="US">United States</option>
+            <option value="INT">International</option>
+          </select>
+        </div>
+        <div class="summary-box">
+          <h2>Summary</h2>
+          <div class="sum-row"><span>Merchandise</span><span id="sum-merch">$0.00</span></div>
+          <div class="sum-row"><span>Shipping</span><span id="sum-ship">$0.00</span></div>
+          <div class="sum-row"><span>Tax</span><span id="sum-tax">$0.00</span></div>
+          <div class="sum-row total"><span>Total</span><span id="sum-total">$0.00</span></div>
+        </div>
+        <button type="button" id="checkout" class="btn" data-action="checkout">Checkout</button>
+      </div>
+    </article>
+  </main>
+
+  <!-- Footer: identical on every view -->
+  <footer class="site-footer">
+    <p><a href="https://github.com/" target="_blank" rel="noopener">GitHub Repository</a></p>
+    <p>COMP 3512 Assignment 2 &middot; Mount Royal University</p>
+  </footer>
+
+  <!-- About Us dialog -->
+  <dialog id="about">
+    <button type="button" class="close-x" data-action="close-about" aria-label="Close">&times;</button>
+    <h2>About Us</h2>
+    <p>ShopSpot is a single-page product store built for COMP 3512 Assignment 2. Browse, filter and sort products, view details, and manage a shopping cart that is saved in your browser.</p>
+    <h3>Technologies</h3>
+    <ul>
+      <li>HTML5, CSS3 (Grid and Flexbox)</li>
+      <li>JavaScript (ES modules, fetch, localStorage)</li>
+      <li>DummyJSON products API</li>
+    </ul>
+    <h3>Team</h3>
+    <ul><li>Rakesh Kosuru</li></ul>
+    <h3>Source Code</h3>
+    <p><a href="https://github.com/" target="_blank" rel="noopener">GitHub repository</a></p>
+    <button type="button" class="btn" data-action="close-about">Close</button>
+  </dialog>
+
+  <div id="toast-area" aria-live="polite"></div>
+  <script type="module" src="assignment2.js"></script>
+</body>
+</html>
