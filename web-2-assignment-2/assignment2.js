@@ -10,8 +10,9 @@ const SHIPPING_RATES = {            // by method, then destination (CA, US, INT)
   Priority: { CA: 35, US: 50, INT: 50 }
 };
 
-let products = [];                                           // all products (fetched once)
-let cart = JSON.parse(localStorage.getItem(CART_KEY)) || []; // [{ id, qty }]
+// Lab 10, Exercise 10.11: localStorage.getItem() and JSON.parse()
+let products = [];
+let cart = JSON.parse(localStorage.getItem(CART_KEY)) || [];
 
 /* ---------- small helpers ---------- */
 
@@ -19,6 +20,7 @@ function money(amount) {
   return '$' + amount.toFixed(2);
 }
 
+// Lab 10, Exercise 10.1: Array.find()
 function findProduct(id) {
   return products.find(p => p.id === id);
 }
@@ -36,23 +38,41 @@ function stars(rating) {
   return output;
 }
 
-/** Show a temporary toaster notification. */
-/** Show a temporary toaster notification. */
+// Lab 9a, Exercise 9a.3: while (list.firstChild) with removeChild()
+function clearElement(el) {
+  while (el.firstChild) {
+    el.removeChild(el.firstChild);
+  }
+}
+
+// Lab 9a, Exercise 9a.2 & 9a.3: document.createElement() and textContent
+function makeElement(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) {
+    el.className = className;
+  }
+  if (text !== undefined && text !== null) {
+    el.textContent = text;
+  }
+  return el;
+}
+
+// Lab 9a, Exercise 9a.3 & 9a.4 / Lab 10, Exercise 10.7: appendChild() and setTimeout()
 function showToast(message) {
   const toastArea = document.querySelector('#toast-area');
-  const toast = document.createElement('div');
-  toast.classList.add('toast');
-  toast.textContent = message;
+  clearElement(toastArea);
+
+  const toast = makeElement('div', 'toast', message);
   toastArea.appendChild(toast);
 
-  toast.addEventListener('animationend', () => {
-    toastArea.removeChild(toast);
-  });
+  setTimeout(() => {
+    clearElement(toastArea);
+  }, 2500);
 }
 
 /* ---------- data loading ---------- */
 
-/** Use products from localStorage if present; otherwise fetch once and store them. */
+// Lab 10, Exercise 10.10 & 10.11: async/await, fetch(), try...catch, and localStorage
 async function loadProducts() {
   try {
     const saved = JSON.parse(localStorage.getItem(PRODUCTS_KEY));
@@ -60,25 +80,33 @@ async function loadProducts() {
       return saved;
     }
   } catch (error) {
-    localStorage.removeItem(PRODUCTS_KEY); // ignore a corrupted cache and refetch
+    localStorage.removeItem(PRODUCTS_KEY); // Lab 10, Exercise 10.11: localStorage.removeItem()
   }
 
-  const response = await fetch(API_URL);
+  const response = await fetch(API_URL); // Lab 10, Exercise 10.4 & 10.10: fetch() and response.ok
   if (!response.ok) {
     throw new Error(`Server responded with ${response.status}`);
   }
   const json = await response.json();
-  localStorage.setItem(PRODUCTS_KEY, JSON.stringify(json.products));
+  localStorage.setItem(PRODUCTS_KEY, JSON.stringify(json.products)); // Lab 10, Exercise 10.11: localStorage.setItem()
   return json.products;
 }
 
 /* ---------- view switching ---------- */
 
-/** Display one view container and hide the others. */
+// Lab 9a, Exercise 9a.2 & 9a.10: for...of loop, querySelector(), and style.display
 function showView(name) {
   for (let view of VIEWS) {
     const section = document.querySelector(`#${view}`);
-    section.hidden = (view !== name);
+    if (section) {
+      if (view === name) {
+        section.hidden = false;
+        section.style.display = ''; // restores CSS grid/flex/block from stylesheet
+      } else {
+        section.hidden = true;
+        section.style.display = 'none';
+      }
+    }
   }
   if (name === 'cart') {
     renderCart();
@@ -87,6 +115,7 @@ function showView(name) {
 
 /* ---------- cart logic ---------- */
 
+// Lab 10, Exercise 10.11: localStorage.setItem() and JSON.stringify()
 function saveCart() {
   localStorage.setItem(CART_KEY, JSON.stringify(cart));
   let totalQty = 0;
@@ -96,6 +125,7 @@ function saveCart() {
   document.querySelector('#cart-count').textContent = totalQty;
 }
 
+// Lab 10, Exercise 10.1 & 10.11: Array.find() and Array.push()
 function addToCart(id, qty) {
   const existing = cart.find(item => item.id === id);
   if (existing) {
@@ -107,13 +137,14 @@ function addToCart(id, qty) {
   showToast(`Added ${qty} × ${findProduct(id).title} to cart`);
 }
 
+// Lab 10, Exercise 10.1: Array.filter()
 function removeFromCart(id) {
   cart = cart.filter(item => item.id !== id);
   saveCart();
   renderCart();
 }
 
-/** Compute merchandise, shipping, tax and total for the current cart and selections. */
+// Lab 9a, Exercise 9a.7: reading form input values and updating calculations
 function calculateTotals() {
   const method = document.querySelector('#ship-method').value;
   const dest = document.querySelector('#ship-dest').value;
@@ -138,6 +169,7 @@ function calculateTotals() {
   };
 }
 
+// Lab 9a, Exercise 9a.7: updating textContent with .toFixed(2)
 function renderCartSummary() {
   const totals = calculateTotals();
   document.querySelector('#sum-merch').textContent = money(totals.merchandise);
@@ -146,32 +178,51 @@ function renderCartSummary() {
   document.querySelector('#sum-total').textContent = money(totals.total);
 }
 
+// Lab 9a, Exercise 9a.3 & 9a.8: createElement(), setAttribute(), dataset, and appendChild()
 function renderCart() {
   const container = document.querySelector('#cart-items');
   const isEmpty = (cart.length === 0);
-  container.replaceChildren();
+  clearElement(container);
 
   if (isEmpty) {
-    container.innerHTML = '<p class="empty-msg">Your shopping cart is empty.</p>';
+    const emptyMsg = makeElement('p', 'empty-msg', 'Your shopping cart is empty.');
+    container.appendChild(emptyMsg);
   } else {
     for (let item of cart) {
       const p = findProduct(item.id);
-      const row = document.createElement('div');
-      row.classList.add('cart-row');
-      row.innerHTML = `
-        <div class="cart-item">
-          <button type="button" class="remove-btn" data-remove="${p.id}" aria-label="Remove ${p.title}">−</button>
-          <img src="${p.thumbnail}" alt="${p.title}">
-          <span>${p.title}</span>
-        </div>
-        <span>${money(p.price)}</span>
-        <span>${item.qty}</span>
-        <span>${money(p.price * item.qty)}</span>`;
+      const row = makeElement('div', 'cart-row');
+
+      const itemCol = makeElement('div', 'cart-item');
+
+      const removeBtn = makeElement('button', 'remove-btn', '−');
+      removeBtn.setAttribute('type', 'button');
+      removeBtn.setAttribute('aria-label', `Remove ${p.title}`);
+      removeBtn.dataset.remove = p.id;
+
+      const img = makeElement('img');
+      img.setAttribute('src', p.thumbnail);
+      img.setAttribute('alt', p.title);
+
+      const titleSpan = makeElement('span', null, p.title);
+
+      itemCol.appendChild(removeBtn);
+      itemCol.appendChild(img);
+      itemCol.appendChild(titleSpan);
+
+      const priceSpan = makeElement('span', null, money(p.price));
+      const qtySpan = makeElement('span', null, item.qty);
+      const subtotalSpan = makeElement('span', null, money(p.price * item.qty));
+
+      row.appendChild(itemCol);
+      row.appendChild(priceSpan);
+      row.appendChild(qtySpan);
+      row.appendChild(subtotalSpan);
+
       container.appendChild(row);
     }
   }
 
-  // an empty cart disables the shipping options and the checkout button
+  // Lab 9a, Exercise 9a.2: querySelectorAll() with for...of loop
   const controls = document.querySelectorAll('#ship-method, #ship-dest, #checkout');
   for (let el of controls) {
     el.disabled = isEmpty;
@@ -188,35 +239,61 @@ function checkout() {
 
 /* ---------- product cards, home ---------- */
 
-function cardHTML(p) {
-  return `
-    <article class="card">
-      <img class="thumb" src="${p.thumbnail}" alt="${p.title}" data-product="${p.id}">
-      <div class="info">
-        <div>
-          <a href="#" class="title" data-product="${p.id}">${p.title}</a>
-          <div class="price">${money(p.price)}</div>
-        </div>
-        <button class="add-btn" type="button" data-add="${p.id}" aria-label="Add ${p.title} to cart">+</button>
-      </div>
-    </article>`;
+// Lab 9a, Exercise 9a.3 & 9a.8: building DOM card hierarchy with setAttribute() and dataset
+function createCardElement(p) {
+  const article = makeElement('article', 'card');
+
+  const img = makeElement('img', 'thumb');
+  img.setAttribute('src', p.thumbnail);
+  img.setAttribute('alt', p.title);
+  img.dataset.product = p.id;
+
+  const info = makeElement('div', 'info');
+  const textWrapper = makeElement('div');
+
+  const titleLink = makeElement('a', 'title', p.title);
+  titleLink.setAttribute('href', '#');
+  titleLink.dataset.product = p.id;
+
+  const priceDiv = makeElement('div', 'price', money(p.price));
+
+  textWrapper.appendChild(titleLink);
+  textWrapper.appendChild(priceDiv);
+
+  const addBtn = makeElement('button', 'add-btn', '+');
+  addBtn.setAttribute('type', 'button');
+  addBtn.setAttribute('aria-label', `Add ${p.title} to cart`);
+  addBtn.dataset.add = p.id;
+
+  info.appendChild(textWrapper);
+  info.appendChild(addBtn);
+
+  article.appendChild(img);
+  article.appendChild(info);
+
+  return article;
 }
 
-/** Feature the four highest-rated products on the home view. */
+// Lab 10, Exercise 10.1: Array.map() and Array.sort() with compare function
 function renderHome() {
   const copy = products.map(p => p);
-  copy.sort((a, b) => b.rating - a.rating);
+  copy.sort((a, b) => {
+    if (b.rating < a.rating) return -1;
+    if (b.rating > a.rating) return 1;
+    return 0;
+  });
 
-  let html = '';
+  const featuredContainer = document.querySelector('#featured');
+  clearElement(featuredContainer);
+
   for (let i = 0; i < 4 && i < copy.length; i++) {
-    html += cardHTML(copy[i]);
+    featuredContainer.appendChild(createCardElement(copy[i]));
   }
-  document.querySelector('#featured').innerHTML = html;
 }
 
 /* ---------- browse: filters, sort, results ---------- */
 
-/** Build the category and rating checkbox lists once. */
+// Lab 9a, Exercise 9a.8 & Lab 10, Exercise 10.1: Array.sort(), createElement(), and createTextNode()
 function buildFilters() {
   const categories = [];
   for (let p of products) {
@@ -226,22 +303,41 @@ function buildFilters() {
   }
   categories.sort();
 
-  let catHTML = '';
-  for (let cat of categories) {
-    catHTML += `<label><input type="checkbox" value="${cat}"> ${cat}</label>`;
-  }
-  document.querySelector('#category-list').innerHTML = catHTML;
+  const categoryList = document.querySelector('#category-list');
+  clearElement(categoryList);
 
-  let ratingHTML = '';
-  for (let n = 1; n <= 5; n++) {
-    ratingHTML += `<label><input type="checkbox" value="${n}"> <span class="stars">${stars(n)}</span></label>`;
+  for (let cat of categories) {
+    const label = makeElement('label');
+    const checkbox = makeElement('input');
+    checkbox.setAttribute('type', 'checkbox');
+    checkbox.setAttribute('value', cat);
+
+    label.appendChild(checkbox);
+    label.appendChild(document.createTextNode(` ${cat}`));
+    categoryList.appendChild(label);
   }
-  document.querySelector('#rating-list').innerHTML = ratingHTML;
+
+  const ratingList = document.querySelector('#rating-list');
+  clearElement(ratingList);
+
+  for (let n = 1; n <= 5; n++) {
+    const label = makeElement('label');
+    const checkbox = makeElement('input');
+    checkbox.setAttribute('type', 'checkbox');
+    checkbox.setAttribute('value', n);
+
+    const starSpan = makeElement('span', 'stars', stars(n));
+
+    label.appendChild(checkbox);
+    label.appendChild(document.createTextNode(' '));
+    label.appendChild(starSpan);
+    ratingList.appendChild(label);
+  }
 }
 
-/** Read the filter controls and return the products that match all active filters. */
+// Lab 9a, Exercise 9a.2 & Lab 10, Exercise 10.1: querySelectorAll() and Array.filter()
 function getFilteredProducts() {
-  const name = document.querySelector('#filter-name').value.trim().toLowerCase();
+  const name = document.querySelector('#filter-name').value.toLowerCase();
 
   const cats = [];
   const checkedCatBoxes = document.querySelectorAll('#category-list input:checked');
@@ -267,6 +363,7 @@ function getFilteredProducts() {
   );
 }
 
+// Lab 10, Exercise 10.1: Array.sort() with compare function
 function sortProducts(list) {
   const key = document.querySelector('#sort').value;
   return list.sort((a, b) => {
@@ -279,11 +376,11 @@ function sortProducts(list) {
   });
 }
 
-/** Bold the label of every checked filter so selections are visible. */
+// Lab 9a, Exercise 9a.4: classList.add() and classList.remove()
 function markSelectedFilters() {
   const labels = document.querySelectorAll('#filter label');
   for (let label of labels) {
-    const box = label.querySelector('input[type=checkbox]');
+    const box = label.querySelector('input[type="checkbox"]');
     if (box) {
       if (box.checked) {
         label.classList.add('selected');
@@ -299,18 +396,20 @@ function renderResults() {
   document.querySelector('#result-count').textContent = list.length;
 
   const grid = document.querySelector('#result-grid');
+  clearElement(grid);
+
   if (list.length > 0) {
-    let html = '';
     for (let p of list) {
-      html += cardHTML(p);
+      grid.appendChild(createCardElement(p));
     }
-    grid.innerHTML = html;
   } else {
-    grid.innerHTML = '<p class="no-match">No products match your filters.</p>';
+    const noMatch = makeElement('p', 'no-match', 'No products match your filters.');
+    grid.appendChild(noMatch);
   }
   markSelectedFilters();
 }
 
+// Lab 9a, Test Your Knowledge #4: resetting input values to ""
 function clearFilters() {
   const textInputs = document.querySelectorAll('#filter input[type="text"], #filter input[type="number"]');
   for (let input of textInputs) {
@@ -325,86 +424,203 @@ function clearFilters() {
 
 /* ---------- single product ---------- */
 
-function specificationsHTML(p) {
-  return `<ul>
-    <li><strong>Weight:</strong> ${p.weight} kg</li>
-    <li><strong>Dimensions:</strong> ${p.dimensions.width} ${p.dimensions.height} ${p.dimensions.depth} cm</li>
-    <li><strong>Warranty:</strong> ${p.warrantyInformation}</li>
-    <li><strong>Shipping:</strong> ${p.shippingInformation}</li>
-    <li><strong>Return policy:</strong> ${p.returnPolicy}</li>
-  </ul>`;
-}
+// Lab 9a, Exercise 9a.3 & 9a.8: createElement(), createTextNode(), and appendChild()
+function createSpecificationsElement(p) {
+  const ul = makeElement('ul');
 
-function reviewsHTML(p) {
-  let html = '';
-  for (let r of p.reviews) {
-    html += `
-      <div class="review">
-        <span class="stars">${stars(r.rating)}</span> <strong>${r.reviewerName}</strong>
-        <small>${r.date}</small>
-        <p>${r.comment}</p>
-      </div>`;
+  const specs = [
+    { label: 'Weight:', value: ` ${p.weight} kg` },
+    { label: 'Dimensions:', value: ` ${p.dimensions.width} × ${p.dimensions.height} × ${p.dimensions.depth} cm` },
+    { label: 'Warranty:', value: ` ${p.warrantyInformation}` },
+    { label: 'Shipping:', value: ` ${p.shippingInformation}` },
+    { label: 'Return policy:', value: ` ${p.returnPolicy}` }
+  ];
+
+  for (let item of specs) {
+    const li = makeElement('li');
+    const strong = makeElement('strong', null, item.label);
+    li.appendChild(strong);
+    li.appendChild(document.createTextNode(item.value));
+    ul.appendChild(li);
   }
-  return html;
+
+  return ul;
 }
 
+// Lab 9a, Exercise 9a.3 & 9a.8: building review DOM nodes
+function createReviewsElement(p) {
+  const wrapper = makeElement('div');
+
+  for (let r of p.reviews) {
+    const reviewDiv = makeElement('div', 'review');
+
+    const starSpan = makeElement('span', 'stars', stars(r.rating));
+    const nameStrong = makeElement('strong', null, r.reviewerName);
+    const dateSmall = makeElement('small', null, r.date);
+    const commentP = makeElement('p', null, r.comment);
+
+    reviewDiv.appendChild(starSpan);
+    reviewDiv.appendChild(document.createTextNode(' '));
+    reviewDiv.appendChild(nameStrong);
+    reviewDiv.appendChild(document.createTextNode(' '));
+    reviewDiv.appendChild(dateSmall);
+    reviewDiv.appendChild(commentP);
+
+    wrapper.appendChild(reviewDiv);
+  }
+
+  return wrapper;
+}
+
+// Lab 9a, Exercise 9a.3 & 9a.8: constructing single-product view via DOM methods
 function showProduct(id) {
   const p = findProduct(id);
   const inStock = p.stock > 0;
+  const container = document.querySelector('#single-product');
+  clearElement(container);
 
-  let tagsHTML = '';
+  // Breadcrumb
+  const nav = makeElement('nav', 'breadcrumb');
+  const homeLink = makeElement('a', null, 'Home');
+  homeLink.setAttribute('href', '#');
+  homeLink.dataset.view = 'home';
+
+  const catLink = makeElement('a', null, p.category);
+  catLink.setAttribute('href', '#');
+  catLink.dataset.view = 'browse';
+
+  const currentStrong = makeElement('strong', null, p.title);
+
+  nav.appendChild(homeLink);
+  nav.appendChild(document.createTextNode(' > '));
+  nav.appendChild(catLink);
+  nav.appendChild(document.createTextNode(' > '));
+  nav.appendChild(currentStrong);
+
+  // Product Top Section
+  const productTop = makeElement('div', 'product-top');
+  const img = makeElement('img');
+  img.setAttribute('src', p.images[0]);
+  img.setAttribute('alt', p.title);
+
+  const detailsDiv = makeElement('div');
+  const titleH1 = makeElement('h1', null, p.title);
+
+  const priceP = makeElement('p');
+  priceP.appendChild(makeElement('strong', null, money(p.price)));
+
+  const skuP = makeElement('p');
+  skuP.appendChild(document.createTextNode(`SKU: ${p.sku} \u00A0 `));
+  skuP.appendChild(makeElement('span', 'stars', stars(p.rating)));
+  skuP.appendChild(document.createTextNode(` (${p.rating})`));
+
+  const pillsDiv = makeElement('div', 'pills');
   for (let t of p.tags) {
-    tagsHTML += `<span class="pill">${t}</span>`;
+    pillsDiv.appendChild(makeElement('span', 'pill', t));
   }
 
-  document.querySelector('#single-product').innerHTML = `
-    <nav class="breadcrumb">
-      <a href="#" data-view="home">Home</a> &gt;
-      <a href="#" data-view="browse">${p.category}</a> &gt; <strong>${p.title}</strong>
-    </nav>
-    <div class="product-top">
-      <img src="${p.images[0]}" alt="${p.title}">
-      <div>
-        <h1>${p.title}</h1>
-        <p><strong>${money(p.price)}</strong></p>
-        <p>SKU: ${p.sku} &nbsp; <span class="stars">${stars(p.rating)}</span> (${p.rating})</p>
-        <div class="pills">${tagsHTML}</div>
-        <p class="${inStock ? 'in-stock' : 'out-stock'}">${inStock ? `In stock (${p.stock} available)` : 'Out of stock'}</p>
-        <p>${p.description}</p>
-        <div class="buy-box">
-          <label>Quantity <input type="number" id="qty" min="1" value="1"></label>
-          <button type="button" class="btn" data-action="add-detail" data-id="${p.id}" ${inStock ? '' : 'disabled'}>+ Add to Cart</button>
-        </div>
-      </div>
-    </div>
-    <div class="tabs">
-      <button type="button" class="tab active" data-tab="specs">Specifications</button>
-      <button type="button" class="tab" data-tab="reviews">Reviews</button>
-    </div>
-    <div class="tab-panel" id="tab-specs">${specificationsHTML(p)}</div>
-    <div class="tab-panel" id="tab-reviews" hidden>${reviewsHTML(p)}</div>`;
+  const stockP = makeElement(
+    'p',
+    inStock ? 'in-stock' : 'out-stock',
+    inStock ? `In stock (${p.stock} available)` : 'Out of stock'
+  );
+
+  const descP = makeElement('p', null, p.description);
+
+  // Buy Box
+  const buyBox = makeElement('div', 'buy-box');
+  const qtyLabel = makeElement('label', null, 'Quantity ');
+  const qtyInput = makeElement('input');
+  qtyInput.setAttribute('type', 'number');
+  qtyInput.setAttribute('id', 'qty');
+  qtyInput.setAttribute('min', '1');
+  qtyInput.setAttribute('value', '1');
+  qtyLabel.appendChild(qtyInput);
+
+  const addDetailBtn = makeElement('button', 'btn', '+ Add to Cart');
+  addDetailBtn.setAttribute('type', 'button');
+  addDetailBtn.dataset.action = 'add-detail';
+  addDetailBtn.dataset.id = p.id;
+  if (!inStock) {
+    addDetailBtn.disabled = true;
+  }
+
+  buyBox.appendChild(qtyLabel);
+  buyBox.appendChild(addDetailBtn);
+
+  detailsDiv.appendChild(titleH1);
+  detailsDiv.appendChild(priceP);
+  detailsDiv.appendChild(skuP);
+  detailsDiv.appendChild(pillsDiv);
+  detailsDiv.appendChild(stockP);
+  detailsDiv.appendChild(descP);
+  detailsDiv.appendChild(buyBox);
+
+  productTop.appendChild(img);
+  productTop.appendChild(detailsDiv);
+
+  // Tabs
+  const tabsDiv = makeElement('div', 'tabs');
+  const specsTabBtn = makeElement('button', 'tab active', 'Specifications');
+  specsTabBtn.setAttribute('type', 'button');
+  specsTabBtn.dataset.tab = 'specs';
+
+  const reviewsTabBtn = makeElement('button', 'tab', 'Reviews');
+  reviewsTabBtn.setAttribute('type', 'button');
+  reviewsTabBtn.dataset.tab = 'reviews';
+
+  tabsDiv.appendChild(specsTabBtn);
+  tabsDiv.appendChild(reviewsTabBtn);
+
+  // Tab Panels
+  const specsPanel = makeElement('div', 'tab-panel');
+  specsPanel.setAttribute('id', 'tab-specs');
+  specsPanel.appendChild(createSpecificationsElement(p));
+
+  const reviewsPanel = makeElement('div', 'tab-panel');
+  reviewsPanel.setAttribute('id', 'tab-reviews');
+  reviewsPanel.style.display = 'none';
+  reviewsPanel.appendChild(createReviewsElement(p));
+
+  container.appendChild(nav);
+  container.appendChild(productTop);
+  container.appendChild(tabsDiv);
+  container.appendChild(specsPanel);
+  container.appendChild(reviewsPanel);
+
   showView('single-product');
 }
 
-/** Switch between the Specifications and Reviews tabs. */
+// Lab 9a, Exercise 9a.4 & 9a.10: classList.add()/remove() and style.display
 function switchTab(name) {
   const tabs = document.querySelectorAll('.tab');
   for (let tab of tabs) {
-    tab.classList.toggle('active', tab.dataset.tab === name);
+    if (tab.dataset.tab === name) {
+      tab.classList.add('active');
+    } else {
+      tab.classList.remove('active');
+    }
   }
-  document.querySelector('#tab-specs').hidden = (name !== 'specs');
-  document.querySelector('#tab-reviews').hidden = (name !== 'reviews');
+  if (name === 'specs') {
+    document.querySelector('#tab-specs').style.display = 'block';
+    document.querySelector('#tab-reviews').style.display = 'none';
+  } else {
+    document.querySelector('#tab-specs').style.display = 'none';
+    document.querySelector('#tab-reviews').style.display = 'block';
+  }
 }
 
 /* ---------- routing & start-up ---------- */
 
+// Lab 9a, Exercise 9a.6 & Lab 10, Exercise 10.10: DOMContentLoaded with async handler
 document.addEventListener('DOMContentLoaded', async () => {
   const about = document.querySelector('#about');
 
+  // Lab 9a, Exercise 9a.10 & Lab 10, Exercise 10.7: Event delegation using e.target and dataset
   document.addEventListener('click', e => {
     let target = e.target;
 
-    // Handle cases where a child element inside a link/button is clicked
+    // Lab 9a, Exercise 9a.8: checking parentNode.dataset when clicking nested child elements
     if (target.parentNode && target.parentNode.dataset &&
        (target.parentNode.dataset.view || target.parentNode.dataset.product ||
         target.parentNode.dataset.add || target.parentNode.dataset.remove ||
@@ -413,7 +629,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (target.dataset.view) {
-      e.preventDefault();
+      e.preventDefault(); // Lab 9a, Exercise 9a.13: e.preventDefault()
       showView(target.dataset.view);
       if (target.dataset.view === 'browse') {
         renderResults();
@@ -449,17 +665,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
+  // Lab 9a, Exercise 9a.7 & 9a.11: 'input' and 'change' event listeners
   document.querySelector('#filter').addEventListener('input', renderResults);
   document.querySelector('#sort').addEventListener('change', renderResults);
   document.querySelector('#ship-method').addEventListener('change', renderCartSummary);
   document.querySelector('#ship-dest').addEventListener('change', renderCartSummary);
 
-  // Load initial data
+  // Lab 10, Exercise 10.10: try...catch around async/await data load
   try {
     products = await loadProducts();
   } catch (error) {
     console.error(error);
-    document.querySelector('#home').innerHTML = `<p>Sorry, the products could not be loaded (${error.message}).</p>`;
+    const homeSection = document.querySelector('#home');
+    clearElement(homeSection);
+    homeSection.appendChild(makeElement('p', null, `Sorry, the products could not be loaded (${error.message}).`));
     return;
   }
 
