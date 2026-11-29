@@ -34,7 +34,7 @@
     <article id="browse" hidden>
       <h1>Browse</h1>
       <div class="browse-layout">
-        <form id="filter" class="filter-panel" onsubmit="return false">
+        <section id="filter" class="filter-panel">
           <h2>Departments</h2>
           <details open>
             <summary>Name</summary>
@@ -53,7 +53,7 @@
             <label>Under $ <input type="number" id="price-under" min="0" step="any"></label>
             <label>Over $ <input type="number" id="price-over" min="0" step="any"></label>
           </details>
-        </form>
+        </section>
         <section id="result">
           <div class="result-bar">
             <span><strong>Results:</strong> <span id="result-count">0</span></span>
@@ -105,7 +105,7 @@
 
   <!-- Footer: identical on every view -->
   <footer class="site-footer">
-    <p><a href="https://github.com/" target="_blank" rel="noopener">GitHub Repository</a></p>
+    <p><a href="https://github.com/Rakesh-kosuru/web2-assignment2" target="_blank" rel="noopener">GitHub Repository</a></p>
     <p>COMP 3512 Assignment 2 &middot; Mount Royal University</p>
   </footer>
 
@@ -121,9 +121,12 @@
       <li>DummyJSON products API</li>
     </ul>
     <h3>Team</h3>
-    <ul><li>Rakesh Kosuru</li></ul>
+    <ul><li>Rakesh Kosuru</li>
+    <li>Ahmad Yasin</li>
+    </ul>
+
     <h3>Source Code</h3>
-    <p><a href="https://github.com/" target="_blank" rel="noopener">GitHub repository</a></p>
+    <p><a href="https://github.com/Rakesh-kosuru/web2-assignment2" target="_blank" rel="noopener">GitHub repository</a></p>
     <button type="button" class="btn" data-action="close-about">Close</button>
   </dialog>
 
